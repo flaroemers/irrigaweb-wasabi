@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IrrigaWeb Wasabi — Urupema</title>
+<link rel="icon" type="image/svg+xml" href="/static/wasabi.svg">
+<link rel="apple-touch-icon" href="/static/wasabi.svg">
+<style>
+  :root {
+    --bg: #f4f6f5; --card: #ffffff; --ink: #1b2522; --muted: #5d6b66; --line: #dde3e0;
+    --accent: #1f6f5c; --accent-soft: #e4f1ec; --ref: #c46a12; --amb: #5b6fae; --warn: #9a5b00; --warn-soft: #fff3df;
+    --bad: #a3322a; --bad-soft: #fbe9e7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  header h1 { font-size: 19px; margin: 0; }
+  header .logo { width: 40px; height: 40px; margin-right: -6px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .selo { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  .saude { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #aab; margin-right: 6px; vertical-align: 1px; }
+  .ponto.ok { background: #2a9d6f; } .ponto.erro { background: var(--bad); }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+  @media (max-width: 900px) { .c4, .c8 { grid-column: span 12; } }
+  .grande { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
+  .grande small { font-size: 20px; font-weight: 500; color: var(--muted); }
+  .linhas { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin-top: 14px; font-size: 14px; }
+  .linhas dt { color: var(--muted); } .linhas dd { margin: 0; font-weight: 600; text-align: right; }
+  .barra { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .barra span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .aviso { margin-top: 12px; font-size: 13px; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+  .aviso.atrasada { background: var(--warn-soft); color: var(--warn); }
+  .aviso.sem_dados { background: var(--bad-soft); color: var(--bad); }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, button { font: inherit; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+  .campo { margin-bottom: 12px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.sec { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .seletor { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 12px; }
+  .passo { width: 52px; height: 52px; flex: none; border-radius: 50%; padding: 0; font-size: 28px; line-height: 1;
+           background: #fff; color: var(--accent); border: 1.5px solid var(--accent); }
+  .passo:hover:not(:disabled) { background: var(--accent-soft); }
+  .valor-ref { font-size: 54px; font-weight: 700; letter-spacing: -1px; line-height: 1; text-align: center; }
+  .valor-ref small { font-size: 22px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+  input[type=range] { width: 100%; padding: 0; border: 0; background: transparent; accent-color: var(--accent); height: 28px; cursor: pointer; }
+  .escala { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: -2px; }
+  .atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .atalhos button { background: #fff; color: var(--accent); border: 1px solid var(--line); padding: 5px 11px; font-size: 13px; border-radius: 999px; }
+  .atalhos button:hover { border-color: var(--accent); }
+  .resumo-ref { font-size: 14px; padding: 10px 12px; border-radius: 8px; background: var(--bg); margin-bottom: 12px; min-height: 42px; }
+  .resumo-ref .frio { color: #234e8a; font-weight: 600; } .resumo-ref .quente { color: var(--warn); font-weight: 600; }
+  #enviar { width: 100%; padding: 12px 16px; font-size: 16px; }
+  details.avancado { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  details.avancado summary { cursor: pointer; }
+  details.avancado .campo { margin: 8px 0 0; }
+  .estado { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+  .estado.pendente { background: #e8ecf5; color: #3c4f7a; }
+  .estado.aplicado { background: var(--accent-soft); color: var(--accent); }
+  .estado.rejeitado, .estado.expirado { background: var(--bad-soft); color: var(--bad); }
+  #resultado { margin-top: 12px; font-size: 14px; min-height: 22px; }
+  .nota { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .grafico-topo { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .legenda { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .legenda i { display: inline-block; width: 14px; height: 3px; vertical-align: 4px; margin-right: 5px; }
+  svg text { font-family: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; }
+  .tabela { overflow-x: auto; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+  .filtros .campo { margin: 0; min-width: 160px; }
+  .prev { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prev div { background: var(--bg); border-radius: 8px; padding: 10px; }
+  .prev .agora { grid-column: span 2; }
+  .prev .agora b { font-size: 30px; }
+  .prev b { display: block; font-size: 22px; }
+  .prev span { font-size: 12.5px; color: var(--muted); }
+  .alerta-prev { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+  .alerta-prev.frio { background: #e6eef9; color: #234e8a; } .alerta-prev.calor { background: var(--warn-soft); color: var(--warn); }
+  .alerta-prev.nenhum { background: var(--accent-soft); color: var(--accent); }
+  .alternar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .alternar button { background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 8px 0; }
+  .alternar button.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .linha-dist { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .linha-dist input { width: 90px; }
+  .linha-dist button { padding: 8px 12px; }
+  .secao + .secao { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .pulso { font-size: 13.5px; margin-top: 8px; color: var(--muted); }
+  .pulso.ativo { color: var(--warn); font-weight: 600; }
+  .pulso-barra { margin-top: 6px; height: 6px; } .pulso-barra span { background: var(--warn); }
+  #resultado-sim { font-size: 14px; min-height: 22px; margin-top: 8px; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 30px; font-size: 13px; color: var(--muted); }
+  footer code { background: #fff; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="/static/wasabi.svg" alt="" width="40" height="40">
+  <div>
+    <h1>IrrigaWeb Wasabi — Urupema/SC</h1>
+    <div class="sub">Controle térmico da água baseado no Projeto Integrador</div>
+  </div>
+  <span class="selo" id="selo">Simulado · tempo acelerado</span>
+  <div class="saude"><span class="ponto" id="ponto-saude"></span><span id="texto-saude">verificando API…</span></div>
+</header>
+
+<main>
+  <section class="card c4" aria-labelledby="t-ctrl">
+    <h2 id="t-ctrl">Água do circuito frio</h2>
+    <div class="grande" id="tin">—<small> °C</small></div>
+    <dl class="linhas">
+      <dt>Referência aplicada</dt><dd id="ref">—</dd>
+      <dt>Atuação</dt><dd id="sentido">—</dd>
+      <dt>Tensão equivalente</dt><dd id="uv">—</dd>
+      <dt>PWM</dt><dd id="pwm">—</dd>
+      <dt>Temperatura ambiente</dt><dd id="dist">—</dd>
+      <dt>Perfil</dt><dd id="perfil">—</dd>
+      <dt>Tempo simulado</dt><dd id="tsim">—</dd>
+    </dl>
+    <div class="barra" title="PWM 0–255"><span id="barra-pwm"></span></div>
+    <div class="aviso" id="comunicacao">Aguardando telemetria…</div>
+  </section>
+
+  <section class="card c4" aria-labelledby="t-cmd">
+    <h2 id="t-cmd">Nova referência</h2>
+    <label for="ref-slider">Temperatura desejada da água</label>
+    <div class="seletor">
+      <button type="button" class="passo" id="ref-menos" aria-label="Diminuir 1 °C">−</button>
+      <output class="valor-ref" id="ref-valor" for="ref-slider" aria-live="polite">—<small>°C</small></output>
+      <button type="button" class="passo" id="ref-mais" aria-label="Aumentar 1 °C">+</button>
+    </div>
+    <input type="range" id="ref-slider" min="10" max="25" step="1" value="15">
+    <div class="escala"><span id="ref-min">10 °C</span><span id="ref-max">25 °C</span></div>
+    <div class="atalhos" aria-label="Atalhos">
+      <button type="button" data-v="13">13 °C · proposta</button>
+      <button type="button" id="ref-atual">Voltar à atual</button>
+    </div>
+    <div class="resumo-ref" id="resumo-ref" aria-live="polite"></div>
+    <button id="enviar" disabled>Aplicar</button>
+    <div id="resultado"></div>
+    <p class="nota">“Aplicado” confirma que o simulador aceitou a referência. A água chega a ela depois: acompanhe no gráfico.</p>
+    <details class="avancado">
+      <summary>Opções avançadas</summary>
+      <div class="campo">
+        <label for="token">Token do operador (necessário para enviar comandos)</label>
+        <input id="token" type="password" autocomplete="off" placeholder="use em localhost ou HTTPS">
+      </div>
+    </details>
+  </section>
+
+  <section class="card c4" aria-labelledby="t-prev">
+    <h2 id="t-prev">Previsão externa — próximas 24 h</h2>
+    <div class="prev">
+      <div class="agora"><span>Agora em Urupema (<span id="phora">—</span>)</span><b id="pagora">—</b></div>
+      <div><span>Mínima</span><b id="pmin">—</b></div>
+      <div><span>Máxima</span><b id="pmax">—</b></div>
+      <div><span>Chuva acumulada</span><b id="pchuva">—</b></div>
+      <div><span>Consultado</span><b id="pquando" style="font-size:16px">—</b></div>
+    </div>
+    <div class="alerta-prev nenhum" id="palerta">Carregando previsão…</div>
+    <p class="nota" id="pfonte">Fonte: Open-Meteo.</p>
+  </section>
+
+  <section class="card c4" aria-labelledby="t-sim">
+    <h2 id="t-sim">Simulação</h2>
+    <div class="secao">
+      <label>Velocidade do tempo simulado</label>
+      <div class="alternar" id="botoes-fator">
+        <button type="button" data-fator="1">Normal (1×)</button>
+        <button type="button" data-fator="60">Acelerado (60×)</button>
+      </div>
+      <p class="nota" style="margin-top:4px">No normal, 1 s real = 1 s simulado: a resposta leva horas, como na planta real.</p>
+    </div>
+    <div class="secao">
+      <label for="dist-valor">Pulso de distúrbio de 1 h — amplitude (°C)</label>
+      <div class="linha-dist">
+        <input id="dist-valor" type="number" step="0.5" min="-10" max="10" value="3">
+        <button type="button" id="dist-aplicar">Aplicar pulso</button>
+        <button type="button" class="sec" id="dist-remover">Cancelar</button>
+      </div>
+      <div class="pulso" id="pulso-estado">Nenhum pulso ativo.</div>
+      <div class="barra pulso-barra"><span id="pulso-barra"></span></div>
+      <p class="nota" style="margin-top:6px">Durante 1 h de tempo simulado, o ambiente da estufa passa a ser Urupema + amplitude; depois volta sozinho a Urupema (em 60×, 1 min real). Sem controle, a água iria para a temperatura ambiente; o controlador tenta manter a referência. Faixa: −10 a +10 °C.</p>
+    </div>
+    <div id="resultado-sim"></div>
+  </section>
+
+  <section class="card c8" aria-labelledby="t-graf">
+    <div class="grafico-topo">
+      <h2 id="t-graf">Água, referência e ambiente (últimos 30 min reais)</h2>
+      <div class="legenda"><span><i style="background:var(--accent)"></i>Tin (água)</span><span><i style="background:var(--ref)"></i>Referência</span><span><i style="background:var(--amb)"></i>Ambiente (base + ruído + pulso)</span></div>
+    </div>
+    <svg id="grafico" viewBox="0 0 1000 300" width="100%" role="img" aria-label="Gráfico da temperatura da água, da referência e do ambiente"></svg>
+  </section>
+
+  <section class="card c12" aria-labelledby="t-lote">
+    <h2 id="t-lote">Último lote confirmado — cinco passos</h2>
+    <p class="nota" id="estado-lote" role="status">Aguardando o primeiro lote…</p>
+    <div class="tabela"><table>
+      <thead><tr><th scope="col">Passo</th><th scope="col">Tempo simulado (s)</th><th scope="col">Coleta (UTC)</th><th scope="col">Gravação (UTC)</th><th scope="col">Urupema (°C)</th><th scope="col">Ruído (°C)</th><th scope="col">Ambiente (°C)</th><th scope="col">Água (°C)</th></tr></thead>
+      <tbody id="corpo-lote"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card c12" aria-labelledby="t-lista">
+    <h2 id="t-lista">Comandos (lista com filtro)</h2>
+    <div class="filtros">
+      <div class="campo">
+        <label for="f-estado">Estado</label>
+        <select id="f-estado">
+          <option value="">Todos</option><option>pendente</option><option>aplicado</option>
+          <option>rejeitado</option><option>expirado</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="f-tipo">Tipo</label>
+        <select id="f-tipo"><option value="">Todos</option><option>definir_referencia_termica</option><option>definir_fator_tempo</option><option>aplicar_disturbio</option></select>
+      </div>
+      <button class="sec" id="filtrar">Filtrar</button>
+      <span class="nota" id="total" style="margin:0"></span>
+    </div>
+    <div class="tabela">
+      <table>
+        <thead><tr><th>ID</th><th>Estado</th><th>Comando</th><th>Solicitado</th><th>Expira</th></tr></thead>
+        <tbody id="corpo-comandos"><tr><td colspan="5">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  API: <code>GET /api/v1/controladores/1</code> · <code>GET /api/v1/controladores/1/comandos?estado=aplicado</code> ·
+  <code>GET /api/v1/controladores/1/telemetrias</code> · <code>GET /api/v1/previsao</code>.
+  Envie <code>Accept: application/xml</code> para receber XML.
+  Atuação e medições da plantação são simuladas; a previsão é real (<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0).
+</footer>
+
+<script>
+const API = "/api/v1";
+const CID = 1;
+let referenciaEscolhida = null;
+let ctrlAtual = null;
+let acompanhando = null;
+let tBase = 22;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (v, casas = 1) => (v === null || v === undefined) ? "—" : Number(v).toFixed(casas).replace(".", ",");
+const hora = (iso) => iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(caminho, opcoes = {}) {
+  const resp = await fetch(API + caminho, { ...opcoes, headers: { "Accept": "application/json", ...(opcoes.headers || {}) } });
+  let corpo = null;
+  try { corpo = await resp.json(); } catch (_) { /* corpo vazio */ }
+  if (!resp.ok) throw Object.assign(new Error((corpo && corpo.erro) || `HTTP ${resp.status}`), { status: resp.status });
+  return corpo;
+}
+
+async function atualizarLote() {
+  const tbody = $("corpo-lote"), estado = $("estado-lote");
+  try {
+    const { lote_id, quadros } = await api(`/controladores/${CID}/telemetrias/lote`, { cache: "no-store" });
+    const anterior = quadros.at(-1);
+    const fontes = { atual: "condição atual modelada", retida: "última condição retida", base: "base de contingência (sem clima)" };
+    const texto = anterior ? `Lote #${lote_id} • ${quadros.length} passos • ${fontes[anterior.meteorologia_estado] || "sem origem"}` +
+      (anterior.meteorologia_em ? ` • clima válido às ${anterior.meteorologia_em.slice(11, 19)} UTC` : "") : "Aguardando o primeiro lote…";
+    if (estado.textContent !== texto) estado.textContent = texto;
+    const corpo = document.createDocumentFragment();
+    for (const q of quadros) {
+      const tr = document.createElement("tr");
+      for (const valor of [q.sequencia, q.tempo_simulado_s, q.medido_em, q.recebido_em,
+        fmt(q.temperatura_urupema_c), fmt(q.ruido_ambiente_c, 3), fmt(q.temperatura_ambiente_c), fmt(q.tin_c, 2)]) {
+        const td = document.createElement("td");
+        td.textContent = valor ?? "—";
+        tr.append(td);
+      }
+      corpo.append(tr);
+    }
+    tbody.replaceChildren(corpo);
+  } catch (_) {
+    estado.textContent = "Não foi possível atualizar o lote; os dados exibidos podem estar desatualizados.";
+  }
+}
+
+// ---------- saúde
+async function atualizarSaude() {
+  try {
+    await api("/health");
+    $("ponto-saude").className = "ponto ok"; $("texto-saude").textContent = "API e banco ok";
+  } catch (e) {
+    $("ponto-saude").className = "ponto erro"; $("texto-saude").textContent = "API indisponível";
+  }
+}
+
+// ---------- controlador
+function tempoSimulado(s) {
+  if (s === null || s === undefined) return "—";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return `${h} h ${String(m).padStart(2, "0")} min`;
+}
+
+async function atualizarControlador() {
+  try {
+    const c = await api(`/controladores/${CID}`);
+    ctrlAtual = c;
+    definirFaixa(c.referencia_min_c, c.referencia_max_c);
+    $("tin").innerHTML = `${fmt(c.tin_c, 2)}<small> °C</small>`;
+    $("ref").textContent = c.referencia_aplicada_c === null ? "—" : `${fmt(c.referencia_aplicada_c, 0)} °C`;
+    $("sentido").textContent = c.sentido || "—";
+    $("uv").textContent = c.u_v === null ? "—" : `${fmt(c.u_v, 2)} V`;
+    $("pwm").textContent = c.pwm_0_255 === null ? "—" : `${c.pwm_0_255} / 255`;
+    $("perfil").textContent = c.perfil_id;
+    $("tsim").textContent = tempoSimulado(c.tempo_simulado_s);
+    $("barra-pwm").style.width = `${((c.pwm_0_255 || 0) / 255) * 100}%`;
+    $("selo").textContent = c.fator_tempo === 1 ? "Simulado · tempo real (1×)" : `Simulado · tempo acelerado ${c.fator_tempo}×`;
+    tBase = c.temperatura_base_c;
+
+    $("dist").textContent = c.temperatura_ambiente_c === null ? "—" : `${fmt(c.temperatura_ambiente_c)} °C`;
+    const rest = c.disturbio_c ? (c.disturbio_restante_s || 0) : 0;
+    $("pulso-estado").className = rest > 0 ? "pulso ativo" : "pulso";
+    $("pulso-estado").textContent = rest > 0
+      ? `Pulso ativo: ${c.disturbio_c > 0 ? "+" : ""}${fmt(c.disturbio_c)} °C · faltam ${Math.ceil(rest / 60)} min simulados`
+      : "Nenhum pulso ativo.";
+    $("pulso-barra").style.width = `${(rest / (c.disturbio_duracao_s || 3600)) * 100}%`;
+    $("dist-remover").disabled = rest <= 0;
+    document.querySelectorAll("#botoes-fator button").forEach((b) => b.classList.toggle("sel", Number(b.dataset.fator) === c.fator_tempo));
+    const aviso = $("comunicacao");
+    aviso.className = `aviso ${c.comunicacao}`;
+    aviso.textContent = {
+      ok: `Telemetria recebida há ${c.idade_s} s`,
+      atrasada: `Comunicação atrasada: último dado há ${c.idade_s} s. O controle local continua no simulador.`,
+      sem_dados: "Nenhuma telemetria recebida ainda.",
+    }[c.comunicacao];
+    if (referenciaEscolhida === null && c.referencia_aplicada_c !== null) marcarReferencia(Math.round(c.referencia_aplicada_c));
+    else atualizarResumo();
+  } catch (e) {
+    $("comunicacao").className = "aviso sem_dados";
+    $("comunicacao").textContent = `Falha ao consultar a API: ${e.message}`;
+  }
+}
+
+// ---------- comando
+function marcarReferencia(v) {
+  const sl = $("ref-slider");
+  v = Math.min(Number(sl.max), Math.max(Number(sl.min), Math.round(v)));
+  referenciaEscolhida = v;
+  sl.value = v;
+  $("ref-valor").innerHTML = `${v}<small>°C</small>`;
+  $("ref-menos").disabled = v <= Number(sl.min);
+  $("ref-mais").disabled = v >= Number(sl.max);
+  atualizarResumo();
+}
+
+function definirFaixa(min, max) {
+  if (!Number.isInteger(min) || !Number.isInteger(max)) return;
+  const sl = $("ref-slider");
+  if (Number(sl.min) === min && Number(sl.max) === max) return;
+  sl.min = min; sl.max = max;
+  $("ref-min").textContent = `${min} °C`; $("ref-max").textContent = `${max} °C`;
+  if (referenciaEscolhida !== null) marcarReferencia(referenciaEscolhida);
+}
+
+// Mostra o que vai acontecer antes de enviar: referência atual -> nova e o sentido da atuação.
+function atualizarResumo() {
+  const v = referenciaEscolhida, c = ctrlAtual;
+  if (v === null) return;
+  const aplicada = c && c.referencia_aplicada_c !== null ? Math.round(c.referencia_aplicada_c) : null;
+  const igual = aplicada === v;
+  $("enviar").disabled = igual;
+  $("enviar").textContent = igual ? `${v} °C já é a referência aplicada` : `Aplicar ${v} °C`;
+  $("ref-atual").disabled = aplicada === null || igual;
+  let html = aplicada === null ? "" : `Referência atual: <b>${aplicada} °C</b>`;
+  if (!igual && c && c.tin_c !== null) {
+    const d = v - c.tin_c;
+    html += ` → nova: <b>${v} °C</b><br>Água agora a ${fmt(c.tin_c)} °C: ` +
+      (Math.abs(d) < 0.3 ? "já está perto da nova referência."
+        : d < 0 ? `<span class="frio">o Peltier vai resfriar ${fmt(-d)} °C</span>.`
+        : `<span class="quente">o Peltier vai aquecer ${fmt(d)} °C</span>.`);
+  } else if (igual) {
+    html += " · escolha outro valor para enviar um comando.";
+  }
+  $("resumo-ref").innerHTML = html;
+}
+
+function descreverComando(cmd) {
+  const p = cmd.parametros || {};
+  if (cmd.tipo === "definir_referencia_termica") return `Referência ${p.referencia_c} °C`;
+  if (cmd.tipo === "definir_fator_tempo") return p.fator === 1 ? "Tempo normal (1×)" : `Tempo acelerado (${p.fator}×)`;
+  if (cmd.tipo === "aplicar_disturbio") return p.disturbio_c
+    ? `Pulso de ${p.disturbio_c > 0 ? "+" : ""}${fmt(p.disturbio_c)} °C por 1 h`
+    : "Cancelar pulso de distúrbio";
+  return cmd.tipo;
+}
+
+function mostrarComando(cmd, alvo) {
+  const ultimo = (cmd.eventos || []).slice(-1)[0];
+  $(alvo).innerHTML = `Comando <b>#${cmd.id}</b> (${escapar(descreverComando(cmd))}): <span class="estado ${cmd.estado}">${cmd.estado}</span>` +
+    (ultimo && ultimo.detalhe ? `<div class="nota">${escapar(ultimo.detalhe)}</div>` : "");
+}
+
+// Todo ajuste da simulação vira um comando: pendente -> aplicado/rejeitado, registrado no banco.
+async function enviar(tipo, parametros, alvo, botao) {
+  const token = $("token").value.trim();
+  if (!window.isSecureContext) {
+    $(alvo).textContent = "Não envie comandos nesta origem HTTP. Abra pelo HTTPS ou em localhost.";
+    return;
+  }
+  if (botao) botao.disabled = true;
+  try {
+    const cmd = await api(`/controladores/${CID}/comandos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ tipo, parametros }),
+    });
+    mostrarComando(cmd, alvo);
+    acompanharComando(cmd.id, alvo);
+    atualizarComandos();
+  } catch (e) {
+    $(alvo).innerHTML = `<span class="estado rejeitado">erro ${e.status || ""}</span> ${escapar(e.message)}`;
+  } finally {
+    if (botao) botao.disabled = false;
+  }
+}
+
+function enviarComando() {
+  if (referenciaEscolhida === null) return;
+  enviar("definir_referencia_termica", { referencia_c: referenciaEscolhida }, "resultado", $("enviar"));
+}
+
+function acompanharComando(id, alvo) {
+  clearInterval(acompanhando);
+  let voltas = 0;
+  acompanhando = setInterval(async () => {
+    voltas++;
+    try {
+      const cmd = await api(`/comandos/${id}`);
+      mostrarComando(cmd, alvo);
+      if (cmd.estado !== "pendente" || voltas > 25) {
+        clearInterval(acompanhando);
+        atualizarComandos(); atualizarControlador();
+      }
+    } catch (_) { if (voltas > 25) clearInterval(acompanhando); }
+  }, 1500);
+}
+
+// ---------- lista filtrada
+async function atualizarComandos() {
+  const p = new URLSearchParams({ limite: "15" });
+  if ($("f-estado").value) p.set("estado", $("f-estado").value);
+  if ($("f-tipo").value) p.set("tipo", $("f-tipo").value);
+  try {
+    const lista = await api(`/controladores/${CID}/comandos?${p}`);
+    $("total").textContent = `${lista.total} comando(s) no filtro; mostrando ${lista.itens.length}`;
+    $("corpo-comandos").innerHTML = lista.itens.length ? lista.itens.map((c) =>
+      `<tr><td>#${c.id}</td><td><span class="estado ${c.estado}">${c.estado}</span></td>` +
+      `<td>${escapar(descreverComando(c))}</td><td>${hora(c.solicitado_em)}</td><td>${hora(c.expira_em)}</td></tr>`
+    ).join("") : `<tr><td colspan="5">Nenhum comando para este filtro.</td></tr>`;
+  } catch (e) {
+    $("corpo-comandos").innerHTML = `<tr><td colspan="5">Erro: ${escapar(e.message)}</td></tr>`;
+  }
+}
+
+// ---------- previsão
+async function atualizarPrevisao() {
+  try {
+    const p = await api("/previsao");
+    $("pagora").textContent = `${fmt(p.temperatura_atual_c)} °C`;
+    $("phora").textContent = p.hora_atual_local ? p.hora_atual_local.slice(11, 16) : "—";
+    $("pmin").textContent = `${fmt(p.t_min_24h_c)} °C`;
+    $("pmax").textContent = `${fmt(p.t_max_24h_c)} °C`;
+    $("pchuva").textContent = `${fmt(p.chuva_24h_mm)} mm`;
+    $("pquando").textContent = hora(p.consultado_em) + (p.do_cache ? " (cache)" : "");
+    const el = $("palerta");
+    el.className = `alerta-prev ${p.alerta || "nenhum"}`;
+    el.textContent = p.alerta === "frio" ? "Alerta de frio: mínima prevista ≤ 2 °C. Preparar proteção térmica."
+      : p.alerta === "calor" ? "Alerta de calor: máxima prevista ≥ 25 °C. Verificar sombra e ventilação."
+      : "Sem alerta de frio ou calor nas próximas 24 h.";
+    $("pfonte").textContent = `Fonte: ${p.fonte}. ${p.local}. Previsão de modelo, não é medição dentro da estufa.`;
+  } catch (e) {
+    $("palerta").className = "alerta-prev calor";
+    $("palerta").textContent = `Previsão indisponível (${e.message}). O controle não depende dela.`;
+  }
+}
+
+// ---------- gráfico (SVG simples)
+async function atualizarGrafico() {
+  const inicio = new Date(Date.now() - 30 * 60 * 1000).toISOString().slice(0, 19) + "Z";
+  let itens = [];
+  try { itens = (await api(`/controladores/${CID}/telemetrias?inicio=${inicio}&ordem=recentes&limite=200`)).itens.reverse(); } catch (_) {}
+  const svg = $("grafico");
+  const W = 1000, H = 300, m = { l: 48, r: 16, t: 14, b: 34 };
+  if (itens.length < 2) {
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#5d6b66">Aguardando telemetria para desenhar o gráfico…</text>`;
+    return;
+  }
+  const ts = itens.map((i) => new Date(i.medido_em).getTime());
+  const vals = itens.flatMap((i) => [i.tin_c, i.referencia_c, i.temperatura_ambiente_c]);
+  let ymin = Math.floor(Math.min(...vals) - 0.5), ymax = Math.ceil(Math.max(...vals) + 0.5);
+  if (ymax - ymin < 4) { const c = (ymax + ymin) / 2; ymin = Math.floor(c - 2); ymax = Math.ceil(c + 2); }
+  const x = (t) => m.l + ((t - ts[0]) / Math.max(1, ts[ts.length - 1] - ts[0])) * (W - m.l - m.r);
+  const y = (v) => m.t + (1 - (v - ymin) / (ymax - ymin)) * (H - m.t - m.b);
+  let g = "";
+  const passo = Math.max(1, Math.ceil((ymax - ymin) / 6));
+  for (let v = ymin; v <= ymax; v += passo) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e8e5"/>` +
+         `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#5d6b66">${v} °C</text>`;
+  }
+  const curto = ts[ts.length - 1] - ts[0] < 10 * 60 * 1000;
+  const formatoHora = curto ? { hour: "2-digit", minute: "2-digit", second: "2-digit" } : { hour: "2-digit", minute: "2-digit" };
+  for (let k = 0; k < 5; k++) {
+    const t = ts[0] + (k / 4) * (ts[ts.length - 1] - ts[0]);
+    const ancora = k === 0 ? "start" : k === 4 ? "end" : "middle";
+    g += `<text x="${x(t)}" y="${H - 10}" text-anchor="${ancora}" font-size="12" fill="#5d6b66">${new Date(t).toLocaleTimeString("pt-BR", formatoHora)}</text>`;
+  }
+  const linha = (chave) => itens.map((i, k) => `${k ? "L" : "M"}${x(ts[k]).toFixed(1)},${y(i[chave]).toFixed(1)}`).join(" ");
+  g += `<path d="${linha("temperatura_ambiente_c")}" fill="none" stroke="#5b6fae" stroke-width="2" stroke-dasharray="2 4"/>`;
+  g += `<path d="${linha("referencia_c")}" fill="none" stroke="#c46a12" stroke-width="2" stroke-dasharray="6 4"/>`;
+  g += `<path d="${linha("tin_c")}" fill="none" stroke="#1f6f5c" stroke-width="2.5"/>`;
+  svg.innerHTML = g;
+}
+
+// ---------- ciclo
+try { sessionStorage.removeItem("token-operador"); } catch (_) {}  // limpa estado legado; não persiste novos tokens
+$("enviar").addEventListener("click", enviarComando);
+$("ref-slider").addEventListener("input", (e) => marcarReferencia(Number(e.target.value)));
+$("ref-menos").addEventListener("click", () => marcarReferencia((referenciaEscolhida ?? 15) - 1));
+$("ref-mais").addEventListener("click", () => marcarReferencia((referenciaEscolhida ?? 15) + 1));
+document.querySelectorAll(".atalhos button[data-v]").forEach((b) => b.addEventListener("click", () => marcarReferencia(Number(b.dataset.v))));
+$("ref-atual").addEventListener("click", () => ctrlAtual && marcarReferencia(Math.round(ctrlAtual.referencia_aplicada_c)));
+document.querySelectorAll("#botoes-fator button").forEach((b) =>
+  b.addEventListener("click", () => enviar("definir_fator_tempo", { fator: Number(b.dataset.fator) }, "resultado-sim", b)));
+$("dist-aplicar").addEventListener("click", () => {
+  const d = Math.round(Number($("dist-valor").value) * 10) / 10;
+  if (!Number.isFinite(d) || Math.abs(d) > 10) { $("resultado-sim").textContent = "Use uma amplitude entre −10 e +10 °C."; return; }
+  enviar("aplicar_disturbio", { disturbio_c: d }, "resultado-sim", $("dist-aplicar"));
+});
+$("dist-remover").addEventListener("click", () => enviar("aplicar_disturbio", { disturbio_c: 0 }, "resultado-sim", $("dist-remover")));
+$("filtrar").addEventListener("click", atualizarComandos);
+atualizarSaude(); atualizarControlador(); atualizarComandos(); atualizarPrevisao(); atualizarGrafico(); atualizarLote();
+setInterval(atualizarControlador, 5000);
+setInterval(atualizarGrafico, 10000);
+setInterval(atualizarLote, 10000);
+setInterval(atualizarComandos, 10000);
+setInterval(atualizarSaude, 15000);
+setInterval(atualizarPrevisao, 30 * 60 * 1000);   // mesmo período do cache da Open-Meteo na API
+</script>
+</body>
+</html>

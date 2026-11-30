@@ -1,0 +1,49 @@
+# IrrigaWeb Wasabi — complemento opcional: referência automática pelo perfil diário de Urupema.
+# Usado junto com o docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.referencia.yml up -d --build --wait
+#
+# Diferenças em relação ao uso no PC:
+# - tempo real (1x): o perfil diário de Urupema segue o relógio;
+# - faixa da referência 7-25 °C, porque o perfil do MATLAB usa 7-11 °C;
+# - serviço referencia_auto, que ajusta a referência pela lógica do MATLAB.
+services:
+  api:
+    environment:
+      FATOR_TEMPO: "1"
+      REF_MIN_C: "7"
+      REF_MAX_C: "25"
+    restart: always
+
+  simulador:
+    environment:
+      FATOR_TEMPO: "1"
+      REF_MIN_C: "7"
+      REF_MAX_C: "25"
+    restart: always
+
+  db:
+    restart: always
+
+  referencia_auto:
+    build: ./referencia_auto
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      API_URL: http://api:5000/api/v1
+      TOKEN_OPERADOR: ${TOKEN_OPERADOR:-}
+      CONTROLADOR_ID: "1"
+      ANTECIPACAO_MIN: "60"     # "distúrbio adiantado" do .m: avalia a curva 1 h à frente
+      PERIODO_S: "60"
+      FATOR_INICIAL: "1"        # também corrige se um volume existente estiver em 60×
+      FUSO: America/Sao_Paulo
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: always

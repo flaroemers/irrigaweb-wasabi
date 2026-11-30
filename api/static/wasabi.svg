@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 0 60 60" role="img" aria-label="Wasabi">
+  <title>Wasabi</title>
+  <defs>
+    <linearGradient id="rizoma" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5f9a3c"/>
+      <stop offset="0.45" stop-color="#9ccc65"/>
+      <stop offset="1" stop-color="#4e8a31"/>
+    </linearGradient>
+    <linearGradient id="folha" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f9b5a"/>
+      <stop offset="1" stop-color="#1f6f5c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- talos -->
+  <path d="M30 30 C28 22 22 17 16 14" fill="none" stroke="#2f7d4f" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M32 29 C32 20 33 13 33 8" fill="none" stroke="#2f7d4f" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M34 30 C37 22 43 17 49 15" fill="none" stroke="#2f7d4f" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- folhas em forma de coração (como as da planta do wasabi) -->
+  <g fill="url(#folha)" stroke="#185c4b" stroke-width="1">
+    <path d="M16 14 C9 16 5 10 8 6 C10 3 14 4 15 7 C17 4 21 4 22 8 C23 11 20 13 16 14 Z"/>
+    <path d="M33 8 C27 8 25 3 28 1.2 C30 0 32 1 33 3 C34 1 36 0 38 1.2 C41 3 39 8 33 8 Z"/>
+    <path d="M49 15 C53 12 52 8 49 7 C47 6.5 45 8 45 10 C43 8 40 8 39.5 11 C39 14 43 16 49 15 Z"/>
+  </g>
+
+  <!-- rizoma -->
+  <path d="M21.5 31 C21.5 27.5 42.5 27.5 42.5 31 L39 54 C38.5 60 25.5 60 25 54 Z" fill="url(#rizoma)" stroke="#3f7a2a" stroke-width="1.4"/>
+  <!-- anéis e nós do rizoma -->
+  <g fill="none" stroke="#3f7a2a" stroke-width="1.3" stroke-linecap="round" opacity="0.75">
+    <path d="M22.2 35.5 C27 37.2 37 37.2 41.8 35.5"/>
+    <path d="M23 41 C27.5 42.6 36.5 42.6 41 41"/>
+    <path d="M23.8 46.5 C28 48 36 48 40.2 46.5"/>
+    <path d="M24.6 52 C28.5 53.3 35.5 53.3 39.4 52"/>
+  </g>
+  <g fill="#3f7a2a" opacity="0.6">
+    <circle cx="29" cy="38" r="0.9"/><circle cx="35" cy="43" r="0.9"/>
+    <circle cx="30.5" cy="48" r="0.9"/><circle cx="34" cy="53" r="0.8"/>
+  </g>
+  <!-- brilho -->
+  <path d="M27 33 L27.6 53" stroke="#d4ecb0" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+</svg>

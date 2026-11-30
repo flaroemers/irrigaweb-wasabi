@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.env
+.venv/
+evidencias/
+scada/evidencias/
+*.log
+*.sql.gz
+*.pem
+*.key
+__pycache__/
+*.pyc

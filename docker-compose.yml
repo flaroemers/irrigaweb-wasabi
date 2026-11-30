@@ -1,0 +1,78 @@
+# IrrigaWeb Wasabi — banco, API e simulador do PI.
+# Uso: copie .env.example para .env, preencha as senhas e rode
+#   docker compose up -d --build
+x-restricoes-app: &restricoes-app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+services:
+  db:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_DATABASE: wasabi
+      MYSQL_USER: wasabi
+      MYSQL_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?defina DB_ROOT_PASSWORD no .env}
+      TZ: UTC
+    volumes:
+      - dados_mysql:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "127.0.0.1:3309:3306"   # 3307 = Atividade 3, 3308 = banco do SCADA
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  api:
+    <<: *restricoes-app
+    build: ./api
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      TOKEN_OPERADOR: ${TOKEN_OPERADOR:-}
+      TOKEN_SIMULADOR: ${TOKEN_SIMULADOR:-}
+      FATOR_TEMPO: ${FATOR_TEMPO:-1}
+      REF_MIN_C: ${REF_MIN_C:-10}
+      REF_MAX_C: ${REF_MAX_C:-25}
+      T_BASE_C: ${T_BASE_C:-22}
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORTA:-5000}:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  simulador:
+    <<: *restricoes-app
+    build: ./simulador
+    environment:
+      OPENBLAS_NUM_THREADS: "1"
+      API_URL: http://api:5000/api/v1
+      TOKEN_SIMULADOR: ${TOKEN_SIMULADOR:-}
+      FATOR_TEMPO: ${FATOR_TEMPO:-1}
+      REF_MIN_C: ${REF_MIN_C:-10}
+      REF_MAX_C: ${REF_MAX_C:-25}
+      T_BASE_C: ${T_BASE_C:-22}
+      CONTROLADOR_ID: "1"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dados_mysql:
