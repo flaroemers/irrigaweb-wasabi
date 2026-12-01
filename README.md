@@ -19,6 +19,23 @@ flowchart LR
 4. Opcional: para a referência automática, acrescente `-f docker-compose.yml -f docker-compose.referencia.yml` entre `compose` e `up`. Para o SCADA-LTS, rode `python scada/gerar_configuracao.py <URL-DO-CONTROLADOR-ALCANCAVEL-PELO-SCADA>` e importe o JSON gerado; a fonte HTTP Retriever lê `/api/v1/controladores/1` a cada 10 s. O SCADA roda separadamente e não precisa do token para consultas. Ajuste alarmes ao modo usado; `No change` em `tin_c` não é heartbeat.
 5. Pare com `docker compose stop`. O volume `dados_mysql` preserva os dados; não use `down -v` quando quiser mantê-los.
 
+## Publicar na Internet (túnel da Cloudflare)
+
+Opcional: dá um endereço HTTPS público para a API local, sem conta e sem abrir portas no roteador.
+
+1. Com a API rodando (passo 2 acima), instale o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) (no Windows: `winget install --id Cloudflare.cloudflared`).
+2. Rode e deixe o terminal aberto, pois fechá-lo derruba o endereço:
+
+   ```
+   cloudflared tunnel --protocol http2 --url http://localhost:5000
+   ```
+
+   Use `--protocol http2`: muitas redes bloqueiam o QUIC (UDP 7844), protocolo padrão do cloudflared, e o túnel sobe sem conexão (`tls: no application protocol`).
+3. Copie o endereço `https://<nome>.trycloudflare.com` que aparece no quadro "Your quick Tunnel has been created" (ou consulte `http://127.0.0.1:20241/quicktunnel`). Ele pode levar até 1 minuto para responder.
+4. Confira com `python ferramentas/verificar_lotes_online.py https://<nome>.trycloudflare.com`. Para o SCADA-LTS, gere a configuração com `<endereço>/api/v1/controladores/1` (passo 4 acima).
+
+O endereço muda a cada execução do túnel. Se a Cloudflare responder `429`, espere alguns minutos antes de tentar de novo. Leituras (GET) ficam públicas; escritas continuam exigindo os tokens do `.env`.
+
 ## API, dados e controle
 
 | Método e rota, sob `/api/v1` | Uso |
