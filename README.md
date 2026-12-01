@@ -40,7 +40,7 @@ Em 1×, o intervalo nominal é 50 s entre lotes; em 60× é 0,83 s. Não use 60�
 
 ## Publicação e segurança
 
-- Não publique MySQL, SSH, SCADA administrativo, configurações reais, tokens, dumps ou arquivos de ambiente. GitHub hospeda o código, não esta pilha. Para a URL acadêmica, use uma **instância separada com dados simulados** e proxy HTTPS com limites de tráfego. Exponha apenas as rotas necessárias; ingestão e eventos podem ficar restritos à rede privada da instância.
+
 - O Compose local restringe as portas ao loopback por padrão. API e simuladores usam usuário sem privilégios, sem capabilities e sistema de arquivos raiz somente leitura. POSTs falham fechados com token vazio. Não cole tokens em páginas HTTP acessadas pela LAN ou pela Internet.
 - O token de operador e o de simulador têm funções distintas; não reutilize valores entre ambientes. Ao fazer teste de escrita, use uma cópia descartável (o verificador legado `ferramentas/verificar_api.py` cria comandos e linhas de teste; não é a checagem somente leitura).
 - Antes do primeiro envio ao GitHub, faça revisão dos arquivos que o Git adicionará e combine titularidade/licença com a equipe. Não importe o histórico do vault nem inclua capturas da rede privada.
