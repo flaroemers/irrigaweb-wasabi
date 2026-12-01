@@ -195,7 +195,7 @@
 
   <section class="card c8" aria-labelledby="t-graf">
     <div class="grafico-topo">
-      <h2 id="t-graf">Água, referência e ambiente (últimos 30 min reais)</h2>
+      <h2 id="t-graf">Água, referência e ambiente (últimas 5 horas reais)</h2>
       <div class="legenda"><span><i style="background:var(--accent)"></i>Tin (água)</span><span><i style="background:var(--ref)"></i>Referência</span><span><i style="background:var(--amb)"></i>Ambiente (base + ruído + pulso)</span></div>
     </div>
     <svg id="grafico" viewBox="0 0 1000 300" width="100%" role="img" aria-label="Gráfico da temperatura da água, da referência e do ambiente"></svg>
@@ -477,12 +477,18 @@ async function atualizarPrevisao() {
     $("pmin").textContent = `${fmt(p.t_min_24h_c)} °C`;
     $("pmax").textContent = `${fmt(p.t_max_24h_c)} °C`;
     $("pchuva").textContent = `${fmt(p.chuva_24h_mm)} mm`;
-    $("pquando").textContent = hora(p.consultado_em) + (p.do_cache ? " (cache)" : "");
+    $("pquando").textContent = hora(p.consultado_em) + (p.desatualizada ? " (desatualizada)" : p.do_cache ? " (cache)" : "");
     const el = $("palerta");
-    el.className = `alerta-prev ${p.alerta || "nenhum"}`;
-    el.textContent = p.alerta === "frio" ? "Alerta de frio: mínima prevista ≤ 2 °C. Preparar proteção térmica."
+    const textoAlerta = p.alerta === "frio" ? "Alerta de frio: mínima prevista ≤ 2 °C. Preparar proteção térmica."
       : p.alerta === "calor" ? "Alerta de calor: máxima prevista ≥ 25 °C. Verificar sombra e ventilação."
       : "Sem alerta de frio ou calor nas próximas 24 h.";
+    if (p.desatualizada) {
+      el.className = "alerta-prev calor";
+      el.textContent = `Open-Meteo indisponível agora; mostrando a última previsão salva (${hora(p.consultado_em)}). ${textoAlerta}`;
+    } else {
+      el.className = `alerta-prev ${p.alerta || "nenhum"}`;
+      el.textContent = textoAlerta;
+    }
     $("pfonte").textContent = `Fonte: ${p.fonte}. ${p.local}. Previsão de modelo, não é medição dentro da estufa.`;
   } catch (e) {
     $("palerta").className = "alerta-prev calor";
@@ -492,9 +498,30 @@ async function atualizarPrevisao() {
 
 // ---------- gráfico (SVG simples)
 async function atualizarGrafico() {
-  const inicio = new Date(Date.now() - 30 * 60 * 1000).toISOString().slice(0, 19) + "Z";
+  const JANELA_MS = 5 * 60 * 60 * 1000;          // últimas 5 horas
+  const POR_PAGINA = 200, MAX_PAGINAS = 15;       // a API entrega no máximo 200 por chamada
+  const inicio = new Date(Date.now() - JANELA_MS).toISOString().slice(0, 19) + "Z";
+  const url = (off) => `/controladores/${CID}/telemetrias?inicio=${inicio}&ordem=recentes&limite=${POR_PAGINA}&offset=${off}`;
   let itens = [];
-  try { itens = (await api(`/controladores/${CID}/telemetrias?inicio=${inicio}&ordem=recentes&limite=200`)).itens.reverse(); } catch (_) {}
+  try {
+    const primeira = await api(url(0));             // página mais recente
+    let paginasLidas = [primeira.itens];
+    const paginas = Math.ceil(primeira.total / POR_PAGINA);
+    if (paginas > 1) {
+      // Até MAX_PAGINAS páginas: todas, se couberem; senão, espalhadas pela janela (sempre incluindo a mais antiga).
+      const offs = new Set();
+      const n = Math.min(paginas, MAX_PAGINAS);
+      for (let k = 1; k < n; k++) offs.add(Math.round(k * (paginas - 1) / (n - 1)) * POR_PAGINA);
+      const resto = await Promise.all([...offs].sort((a, b) => a - b).map((o) => api(url(o)).then((r) => r.itens)));
+      paginasLidas = paginasLidas.concat(resto);
+    }
+    itens = paginasLidas.flat().reverse();          // ordem cronológica para desenhar
+    // Reduz para ~600 pontos (o SVG tem 1000 px de largura; mais que isso só pesa).
+    if (itens.length > 600) {
+      const passoA = itens.length / 600;
+      itens = Array.from({ length: 600 }, (_, k) => itens[Math.floor(k * passoA)]).concat(itens[itens.length - 1]);
+    }
+  } catch (_) {}
   const svg = $("grafico");
   const W = 1000, H = 300, m = { l: 48, r: 16, t: 14, b: 34 };
   if (itens.length < 2) {

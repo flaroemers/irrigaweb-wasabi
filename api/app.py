@@ -29,6 +29,7 @@ VALIDADE_COMANDO_S = 30          # comando pendente expira depois disso
 LIMITE_ATRASO_S = 60             # telemetria mais velha que isso = comunicação atrasada
 CACHE_PREVISAO_MIN = 30
 IDADE_MAX_METEOROLOGIA_MIN = 45
+PREVISAO_RESERVA_MAX_H = 24        # /previsao mostra a última salva (marcada) se a Open-Meteo falhar
 TAMANHO_LOTE = 5
 TS_TELEMETRIA_S = 10
 REF_MIN = int(os.environ.get("REF_MIN_C", "10"))   # faixa da referência térmica (°C, inteira)
@@ -765,20 +766,56 @@ def condicao_atual(bruto):
         raise ErroAPI(502, "condição atual inválida, indisponível ou vencida") from e
 
 
+def ultima_previsao_salva():
+    """Última previsão gravada nas últimas PREVISAO_RESERVA_MAX_H horas, ou None.
+
+    Só para exibição em /previsao quando a Open-Meteo falha; o ambiente do
+    simulador não usa isto (ele tem a própria contingência).
+    """
+    limite = agora() - timedelta(hours=PREVISAO_RESERVA_MAX_H)
+    with engine.connect() as conn:
+        linha = conn.execute(
+            text("SELECT * FROM previsoes WHERE consultado_em >= :t ORDER BY id DESC LIMIT 1"),
+            {"t": limite},
+        ).mappings().first()
+    if not linha:
+        return None
+    try:
+        bruto = json.loads(linha["resposta_json"])
+        _resumir_previsao(bruto)
+    except (ValueError, KeyError, TypeError):
+        return None
+    return bruto, linha["consultado_em"]
+
+
 @app.get("/api/v1/previsao")
 def previsao():
-    bruto, consultado_em, do_cache = obter_previsao()
+    desatualizada, motivo = False, None
+    try:
+        bruto, consultado_em, do_cache = obter_previsao()
+        t_agora, instante_utc = condicao_atual(bruto)
+        hora_atual = (instante_utc + timedelta(seconds=bruto["utc_offset_seconds"])).strftime("%Y-%m-%dT%H:%M")
+    except ErroAPI as e:
+        if e.status not in (502, 504):
+            raise
+        reserva = ultima_previsao_salva()
+        if reserva is None:
+            raise
+        bruto, consultado_em = reserva
+        do_cache, desatualizada, motivo = True, True, e.mensagem
+        atual = bruto.get("current") or {}
+        t_agora, hora_atual = atual.get("temperature_2m"), atual.get("time")
     t_min, t_max, chuva, alerta, horas = _resumir_previsao(bruto)
-    t_agora, instante_utc = condicao_atual(bruto)
-    instante = instante_utc + timedelta(seconds=bruto["utc_offset_seconds"])
     return responder({
         "local": "Urupema/SC",
         **URUPEMA,
         "fonte": FONTE_PREVISAO,
         "consultado_em": iso(consultado_em),
         "do_cache": do_cache,
+        "desatualizada": desatualizada,
+        "motivo": motivo,
         "temperatura_atual_c": t_agora,
-        "hora_atual_local": instante.strftime("%Y-%m-%dT%H:%M"),
+        "hora_atual_local": hora_atual,
         "janela_horas": 24,
         "t_min_24h_c": t_min,
         "t_max_24h_c": t_max,
